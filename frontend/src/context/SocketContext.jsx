@@ -38,7 +38,7 @@ export const SocketProvider = ({ children }) => {
   const [soundEnabled, setSoundEnabled] = useState(true);
 
   useEffect(() => {
-    const socketUrl = import.meta.env.VITE_API_URL || 'https://inventory-management-2-ux7n.onrender.com';
+    const socketUrl = import.meta.env.VITE_API_URL || 'https://inventory-management-01-uy37.onrender.com';
     const socketInstance = io(socketUrl, {
       transports: ['websocket', 'polling'],
       reconnectionAttempts: 10,
