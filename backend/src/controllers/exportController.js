@@ -44,7 +44,7 @@ exports.exportReordersCSV = async (req, res) => {
 
     if (error) throw error;
 
-    let csvContent = 'Reorder ID,Product ID,Product Name,Quantity Ordered,Unit Cost ($),Total Cost ($),Supplier Name,Status,Is High Value,Created Date\n';
+      let csvContent = 'Reorder ID,Product ID,Product Name,Quantity Ordered,Unit Cost ($),Total Cost ($),Supplier Name,Status,Created Date\n';
 
     reorders.forEach((r) => {
       const name = `"${(r.product_name || '').replace(/"/g, '""')}"`;
@@ -52,7 +52,7 @@ exports.exportReordersCSV = async (req, res) => {
       const unitCost = parseFloat(r.unit_cost || 0).toFixed(2);
       const totalCost = parseFloat(r.total_cost || 0).toFixed(2);
       const created = `"${new Date(r.created_at).toISOString()}"`;
-      csvContent += `${r.id},${r.product_id},${name},${r.quantity_ordered},${unitCost},${totalCost},${supplier},${r.reorder_status},${r.is_high_value ? 'YES' : 'NO'},${created}\n`;
+      csvContent += `${r.id},${r.product_id},${name},${r.quantity_ordered},${unitCost},${totalCost},${supplier},${r.reorder_status},${created}\n`;
     });
 
     res.setHeader('Content-Type', 'text/csv');

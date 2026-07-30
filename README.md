@@ -1,6 +1,6 @@
 # Inventory Management & Automated Reorder System
 
-An enterprise-grade, full-stack **Inventory Management & Automated Reorder System** built with Node.js/Express REST APIs, Socket.io real-time WebSockets, BullMQ + Redis background job processing, PostgreSQL/SQLite database layer, OTP-based high-value order authorization, and a Vite + React admin dashboard.
+An enterprise-grade, full-stack **Inventory Management & Automated Reorder System** built with Node.js/Express REST APIs, Socket.io real-time WebSockets, BullMQ + Redis background job processing, PostgreSQL/SQLite database layer, and a Vite + React admin dashboard.
 
 ---
 
@@ -52,18 +52,12 @@ An enterprise-grade, full-stack **Inventory Management & Automated Reorder Syste
      - Triggers real-time notification to connected admins via Socket.io.
      - Initiates automated supplier reorder process.
 
-3. **High-Value Order Approval (OTP Authorization)**
-   - If total reorder value exceeds **$500.00** (`quantity_ordered * cost_price > threshold`):
-     - Marks reorder status as `PENDING_APPROVAL`.
-     - Requires 6-digit OTP code verification before approval.
-     - Upon valid OTP verification, reorder status changes to `PENDING` and job is enqueued for background processing.
-
-4. **Background Job Queue Processing (BullMQ + Redis)**
+3. **Background Job Queue Processing (BullMQ + Redis)**
    - Processes supplier reorder requests asynchronously outside the API request-response cycle.
    - Configured with retry attempts (3 retries with exponential backoff) and explicit error handling.
    - If supplier communication fails, marks status as `FAILED` and broadcasts alert over WebSockets.
 
-5. **Real-Time Notification Stream**
+4. **Real-Time Notification Stream**
    - Socket.io WebSockets push real-time alerts and reorder status progression to the dashboard without page refreshes.
 
 ---
@@ -119,8 +113,7 @@ npm run dev
 | `GET` | `/api/products/:id` | Retrieve single product details |
 | `PUT` | `/api/products/:id` | Update product details |
 | `PATCH` | `/api/products/:id/stock` | Update stock quantity (Triggers low stock detection) |
+| `POST` | `/api/products/:id/reorder` | Create a manual reorder and add its quantity to product stock (optional body: `{ "quantity": 25 }`) |
 | `DELETE` | `/api/products/:id` | Delete product |
 | `GET` | `/api/reorders` | Retrieve all supplier reorder requests |
 | `GET` | `/api/reorders/:id` | Retrieve reorder request details |
-| `POST` | `/api/reorders/:id/request-otp` | Request 6-digit OTP for high-value reorder |
-| `POST` | `/api/reorders/:id/approve-otp` | Approve pending reorder using OTP verification |

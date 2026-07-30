@@ -1,16 +1,14 @@
 import React from 'react';
-import { LayoutDashboard, Boxes, Truck, Bell, ScrollText } from 'lucide-react';
-import { useSocket } from '../context/SocketContext';
+import { LayoutDashboard, Boxes, Truck, Store, Plus } from 'lucide-react';
 
-export default function Sidebar({ activeTab, setActiveTab, pendingApprovalCount, lowStockCount }) {
-  const { unreadCount } = useSocket();
-
+export default function Sidebar({ activeTab, setActiveTab, lowStockCount, onAddProduct }) {
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'inventory', label: 'Inventory', icon: Boxes },
-    { id: 'reorders', label: 'Reorders', icon: Truck, badge: pendingApprovalCount > 0 ? pendingApprovalCount : null },
-    { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount > 0 ? unreadCount : null },
-    { id: 'audit', label: 'Audit Logs', icon: ScrollText }
+    { id: 'add-product', label: 'Add Product', icon: Plus, isAction: true },
+    { id: 'vendors', label: 'Vendors', icon: Store },
+    { id: 'reorders', label: 'Reorders', icon: Truck },
+    { id: 'analytics', label: 'Analytics', icon: LayoutDashboard }
   ];
 
   return (
@@ -27,14 +25,11 @@ export default function Sidebar({ activeTab, setActiveTab, pendingApprovalCount,
           return (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
+              onClick={() => item.isAction ? onAddProduct() : setActiveTab(item.id)}
+              className={`sidebar-nav-item ${isActive ? 'active' : ''} ${item.isAction ? 'action-item' : ''}`}
             >
               <Icon />
               <span>{item.label}</span>
-              {item.badge && (
-                <span className="nav-badge">{item.badge}</span>
-              )}
             </button>
           );
         })}

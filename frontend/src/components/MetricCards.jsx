@@ -1,25 +1,42 @@
 import React from 'react';
+import { Package, Boxes, AlertTriangle, ShoppingCart, DollarSign, Building, Truck, CheckCircle } from 'lucide-react';
 
-export default function MetricCards({ products = [], reorders = [] }) {
+export default function MetricCards({ products = [], reorders = [], vendors = [], analytics = null }) {
   const totalProducts = products.length;
-  const lowStockProducts = products.filter(p => p.available_quantity < p.low_stock_threshold).length;
+  const totalStock = products.reduce((sum, p) => sum + parseInt(p.available_quantity || 0, 10), 0);
+  const lowStockProducts = products.filter(p => (p.available_quantity || 0) < (p.low_stock_threshold || p.threshold_limit || 10)).length;
   const pendingApprovals = reorders.filter(r => r.reorder_status === 'PENDING_APPROVAL').length;
   const totalReorderValue = reorders.reduce((sum, r) => sum + parseFloat(r.total_cost || 0), 0);
+  const inventoryValue = analytics?.totalInventoryValue || products.reduce((sum, p) => sum + (parseFloat(p.cost_price || 0) * parseInt(p.available_quantity || 0, 10)), 0);
+  const totalVendors = vendors.length;
+  const now = new Date();
+  const ordersThisMonth = reorders.filter(r => {
+    const created = new Date(r.created_at);
+    return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
+  }).length;
+  const healthyInventory = products.filter(p => (p.available_quantity || 0) >= (p.low_stock_threshold || p.threshold_limit || 10)).length;
 
   const metrics = [
-    { label: 'Total Products', value: totalProducts, sub: `${totalProducts - lowStockProducts} healthy` },
-    { label: 'Low Stock Alerts', value: lowStockProducts, sub: lowStockProducts > 0 ? 'Action needed' : 'All good' },
-    { label: 'Pending Approvals', value: pendingApprovals, sub: 'OTP required' },
-    { label: 'Reorder Value', value: `₹${totalReorderValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, sub: `${reorders.length} orders` }
+    { label: 'Total Products', value: totalProducts.toLocaleString(), icon: Package, color: '#3B82F6', trend: 'neutral' },
+    { label: 'Total Stock', value: totalStock.toLocaleString(), icon: Boxes, color: '#059669', trend: 'up' },
+    { label: 'Low Stock Items', value: lowStockProducts.toLocaleString(), icon: AlertTriangle, color: '#D97706', trend: lowStockProducts > 0 ? 'down' : 'up' },
+    { label: 'Pending Reorders', value: pendingApprovals.toLocaleString(), icon: ShoppingCart, color: '#D97706', trend: pendingApprovals > 0 ? 'down' : 'up' },
+    { label: 'Total Inventory Value', value: `$${inventoryValue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`, icon: DollarSign, color: '#059669', trend: 'neutral' },
+    { label: 'Total Vendors', value: totalVendors.toLocaleString(), icon: Building, color: '#3B82F6', trend: 'up' },
+    { label: 'Orders This Month', value: ordersThisMonth.toLocaleString(), icon: Truck, color: '#8B5CF6', trend: 'up' },
+    { label: 'Healthy Inventory', value: healthyInventory.toLocaleString(), icon: CheckCircle, color: '#059669', trend: 'up' }
   ];
 
   return (
     <div className="metrics-grid">
       {metrics.map((m, i) => (
-        <div key={i} className="metric-card">
-          <span className="metric-label">{m.label}</span>
-          <span className="metric-value">{m.value}</span>
-          <span className="metric-sub">{m.sub}</span>
+        <div key={i} className="metric-card metric-card--colored" style={{ '--metric-color': m.color }}>
+          <div className="metric-icon-row">
+            <span className="metric-icon" style={{ color: m.color }}><m.icon size={20} /></span>
+            <span className="metric-label">{m.label}</span>
+          </div>
+          <span className="metric-value" style={{ color: m.color }}>{m.value}</span>
+          <span className="metric-sub">{m.trend === 'up' ? '↑ Good' : m.trend === 'down' ? '↓ Alert' : '→ Stable'}</span>
         </div>
       ))}
     </div>

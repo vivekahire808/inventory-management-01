@@ -1,13 +1,17 @@
 # Dependencies
 node_modules/
+backend/node_modules/
+frontend/node_modules/
 
 # Environment variables
 .env
+.env.*
 !.env.example
 
 # Build files
 dist/
 build/
+frontend/dist/
 
 # Logs
 *.log
@@ -18,10 +22,9 @@ build/
 # VS Code
 .vscode/
 
-# Backend
-backend/node_modules/
-backend/inventory.db
+# Antigravity / Kilo Code
+.agents/
+.kilocode/
 
-# Frontend
-frontend/node_modules/
-frontend/dist/
+# Backend local database
+backend/inventory.db

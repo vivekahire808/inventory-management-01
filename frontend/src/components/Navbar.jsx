@@ -10,15 +10,18 @@ export default function Navbar({ activeTab, setActiveTab }) {
   const pageTitle = {
     dashboard: 'Inventory Dashboard',
     inventory: 'Inventory Dashboard',
+    vendors: 'Vendor Management',
     reorders: 'Supplier Reorders',
     notifications: 'Notifications',
-    audit: 'Audit Logs'
+    audit: 'Audit Logs',
+    analytics: 'Analytics Dashboard',
+    'add-product': 'Add New Product'
   };
 
   return (
     <header className="top-header">
       <div className="top-header-title">
-        <span className="header-icon">📦</span>
+        <span className="header-icon"><Package size={18} className="text-slate-400" aria-hidden="true" /></span>
         <span>{pageTitle[activeTab] || 'Inventory Dashboard'}</span>
       </div>
 
@@ -27,64 +30,71 @@ export default function Navbar({ activeTab, setActiveTab }) {
         <div style={{
           display: 'flex', alignItems: 'center', gap: '6px',
           padding: '4px 12px', borderRadius: '999px', fontSize: '11px', fontWeight: 600,
-          background: isConnected ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
+          background: isConnected ? 'rgba(5,150,105,0.15)' : 'rgba(220,38,38,0.15)',
           color: isConnected ? '#4ade80' : '#f87171',
-          border: `1px solid ${isConnected ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`
+          border: `1px solid ${isConnected ? 'rgba(5,150,105,0.3)' : 'rgba(220,38,38,0.3)'}`,
+          fontFamily: 'var(--font-mono)'
         }}>
           <span style={{
             width: 7, height: 7, borderRadius: '50%',
-            background: isConnected ? '#22c55e' : '#ef4444',
+            background: isConnected ? '#059669' : '#dc2626',
             display: 'inline-block'
           }} />
           {isConnected ? 'Connected' : 'Offline'}
         </div>
 
         {/* Sound toggle */}
-        <button onClick={toggleSound} className="btn btn-ghost" title={soundEnabled ? 'Mute' : 'Unmute'}>
+        <button
+          onClick={toggleSound}
+          className="btn btn-ghost"
+          aria-label={soundEnabled ? 'Mute notifications' : 'Unmute notifications'}
+          title={soundEnabled ? 'Mute' : 'Unmute'}
+        >
           {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
         </button>
 
         {/* Export CSV */}
-        <div style={{ position: 'relative' }}>
-          <button onClick={() => setShowExportMenu(!showExportMenu)} className="btn btn-outline btn-sm">
+        <div className="export-menu" style={{ position: 'relative' }}>
+          <button
+            onClick={() => setShowExportMenu(!showExportMenu)}
+            className="btn btn-outline btn-sm"
+            aria-expanded={showExportMenu}
+            aria-haspopup="true"
+          >
             <Download size={14} /> Export CSV
           </button>
           {showExportMenu && (
-            <div style={{
-              position: 'absolute', right: 0, top: '100%', marginTop: 6,
-              background: 'var(--bg-card)', border: '1px solid var(--border-color)',
-              borderRadius: 8, padding: 4, zIndex: 50, minWidth: 200,
-              boxShadow: '0 10px 30px rgba(0,0,0,0.5)'
-            }}>
-              <a href={exportProductsCSVUrl} download onClick={() => setShowExportMenu(false)}
-                style={{ display: 'block', padding: '8px 12px', fontSize: 12, color: 'var(--text-primary)', textDecoration: 'none', borderRadius: 6 }}
-                onMouseOver={e => e.target.style.background = 'rgba(255,255,255,0.06)'}
-                onMouseOut={e => e.target.style.background = 'transparent'}
+            <div className="export-dropdown">
+              <a
+                href={exportProductsCSVUrl}
+                download
+                onClick={() => setShowExportMenu(false)}
+                className="export-dropdown-item"
               >
-                📥 Export Inventory CSV
+                Export Inventory CSV
               </a>
-              <a href={exportReordersCSVUrl} download onClick={() => setShowExportMenu(false)}
-                style={{ display: 'block', padding: '8px 12px', fontSize: 12, color: 'var(--text-primary)', textDecoration: 'none', borderRadius: 6 }}
-                onMouseOver={e => e.target.style.background = 'rgba(255,255,255,0.06)'}
-                onMouseOut={e => e.target.style.background = 'transparent'}
+              <a
+                href={exportReordersCSVUrl}
+                download
+                onClick={() => setShowExportMenu(false)}
+                className="export-dropdown-item"
               >
-                📥 Export Reorders CSV
+                Export Reorders CSV
               </a>
             </div>
           )}
         </div>
 
         {/* Notifications bell */}
-        <button onClick={() => setActiveTab('notifications')} className="btn btn-ghost" style={{ position: 'relative' }}>
+        <button
+          onClick={() => setActiveTab('notifications')}
+          className="btn btn-ghost"
+          aria-label={unreadCount > 0 ? `${unreadCount} unread notifications` : 'View notifications'}
+          style={{ position: 'relative' }}
+        >
           <Bell size={16} />
           {unreadCount > 0 && (
-            <span style={{
-              position: 'absolute', top: -2, right: -2,
-              width: 16, height: 16, borderRadius: '50%',
-              background: '#ef4444', color: '#fff',
-              fontSize: 9, fontWeight: 800,
-              display: 'flex', alignItems: 'center', justifyContent: 'center'
-            }}>
+            <span className="notification-badge">
               {unreadCount}
             </span>
           )}

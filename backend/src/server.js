@@ -5,8 +5,8 @@ const cors = require('cors');
 const path = require('path');
 
 const productRoutes = require('./routes/productRoutes');
+const vendorRoutes = require('./routes/vendorRoutes');
 const reorderRoutes = require('./routes/reorderRoutes');
-const auditRoutes = require('./routes/auditRoutes');
 const exportRoutes = require('./routes/exportRoutes');
 const rateLimiter = require('./middleware/rateLimiter');
 const { initSocket } = require('./services/socketService');
@@ -14,6 +14,7 @@ const { initQueue } = require('./services/queueService');
 
 const app = express();
 const server = http.createServer(app);
+initSocket(server);
 
 // Middleware
 const corsOptions = process.env.FRONTEND_URL
@@ -22,12 +23,9 @@ const corsOptions = process.env.FRONTEND_URL
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
+console.log("testing")
 // Apply rate limiter to all API routes
 app.use('/api', rateLimiter(120, 60 * 1000));
-
-// Initialize Socket.io
-initSocket(server);
 
 // Initialize Background Job Queue (BullMQ with Fallback)
 initQueue();
@@ -45,9 +43,10 @@ app.get('/api/health', (req, res) => {
 
 // API Routes
 app.use('/api/products', productRoutes);
+app.use('/api/vendors', vendorRoutes);
 app.use('/api/reorders', reorderRoutes);
-app.use('/api/audit-logs', auditRoutes);
 app.use('/api/export', exportRoutes);
+app.use('/api/analytics', require('./routes/analyticsRoutes'));
 
 // Error Handling Middleware
 app.use((err, req, res, next) => {

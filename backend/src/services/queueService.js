@@ -1,7 +1,6 @@
 const { Queue, Worker } = require('bullmq');
 const Redis = require('ioredis');
 const { supabase } = require('../db');
-const { notifyReorderStatusUpdate } = require('./socketService');
 
 const QUEUE_NAME = 'supplier-reorder-queue';
 let bullQueue = null;
@@ -78,7 +77,9 @@ async function handleJobFailure(reorderId, error) {
       .eq('id', reorderId)
       .select();
 
-    if (updatedRows && updatedRows[0]) notifyReorderStatusUpdate(updatedRows[0]);
+    if (!updatedRows || !updatedRows[0]) {
+      console.error(`CRITICAL: Failed to update failure status for Reorder #${reorderId}`);
+    }
   } catch (dbErr) {
     console.error(`CRITICAL: Failed to update failure status for Reorder #${reorderId}:`, dbErr.message);
   }
@@ -86,28 +87,21 @@ async function handleJobFailure(reorderId, error) {
 
 async function processSupplierReorder(reorderId) {
   try {
-    // Update to PROCESSING
     const { data: processingRows } = await supabase
       .from('reorder_requests')
       .update({ reorder_status: 'PROCESSING', updated_at: new Date().toISOString() })
       .eq('id', reorderId)
       .select();
 
-    if (processingRows && processingRows[0]) notifyReorderStatusUpdate(processingRows[0]);
-
     console.log(`🚚 Simulating supplier communication for Reorder #${reorderId}...`);
 
-    // Simulate supplier API delay (3.5 seconds)
     await new Promise((resolve) => setTimeout(resolve, 3500));
 
-    // Update to COMPLETED
     const { data: completedRows } = await supabase
       .from('reorder_requests')
       .update({ reorder_status: 'COMPLETED', updated_at: new Date().toISOString() })
       .eq('id', reorderId)
       .select();
-
-    if (completedRows && completedRows[0]) notifyReorderStatusUpdate(completedRows[0]);
 
     console.log(`🎉 Supplier Reorder #${reorderId} COMPLETED.`);
     return completedRows ? completedRows[0] : null;

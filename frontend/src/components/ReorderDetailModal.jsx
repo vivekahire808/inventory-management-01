@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Truck, Calendar, DollarSign, Building, Clock, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { X, Truck, Calendar, DollarSign, Building, Clock, CheckCircle2 } from 'lucide-react';
 
 export default function ReorderDetailModal({ isOpen, onClose, reorder }) {
   if (!isOpen || !reorder) return null;
@@ -10,7 +10,6 @@ export default function ReorderDetailModal({ isOpen, onClose, reorder }) {
     switch (s) {
       case 'COMPLETED': return 'badge-completed';
       case 'PROCESSING': return 'badge-processing';
-      case 'PENDING_APPROVAL': return 'badge-pending-approval';
       case 'PENDING': return 'badge-pending';
       case 'FAILED': return 'badge-failed';
       default: return 'badge-pending';
@@ -44,7 +43,7 @@ export default function ReorderDetailModal({ isOpen, onClose, reorder }) {
           <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800">
             <span className="text-slate-400 font-medium">Reorder Status:</span>
             <span className={`badge ${getBadgeClass(status)}`}>
-              {status === 'PENDING_APPROVAL' ? '⚠️ Pending Approval (OTP Required)' : status}
+              {status}
             </span>
           </div>
 
@@ -80,12 +79,6 @@ export default function ReorderDetailModal({ isOpen, onClose, reorder }) {
               </span>
               <span className="text-emerald-400 font-mono text-base">${parseFloat(reorder.total_cost).toFixed(2)}</span>
             </div>
-
-            {reorder.is_high_value && (
-              <p className="text-[11px] text-orange-300 pt-1 flex items-center gap-1">
-                <ShieldAlert className="w-3.5 h-3.5 text-orange-400" /> High-Value Order (&gt;$500.00 Limit)
-              </p>
-            )}
           </div>
 
           {/* Timestamps */}

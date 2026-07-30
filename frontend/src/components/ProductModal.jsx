@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { X, Loader2 } from 'lucide-react';
+import { X, Loader2, AlertCircle } from 'lucide-react';
 
-export default function ProductModal({ isOpen, onClose, onSave, product = null }) {
+export default function ProductModal({ isOpen, onClose, onSave, product = null, vendors = [] }) {
   const [formData, setFormData] = useState({
-    name: '', sku: '', available_quantity: 10, low_stock_threshold: 5,
-    cost_price: 49.99, supplier_name: 'Global Supplies Co.', category: 'General'
+    name: '', sku: '', available_quantity: 10, low_stock_threshold: 5, threshold_limit: 5,
+    cost_price: 49.99, supplier_name: 'Global Supplies Co.', category: 'General', vendor_id: ''
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [touched, setTouched] = useState({});
 
   useEffect(() => {
     if (product) {
@@ -15,22 +16,61 @@ export default function ProductModal({ isOpen, onClose, onSave, product = null }
         name: product.name || '', sku: product.sku || '',
         available_quantity: product.available_quantity ?? 0,
         low_stock_threshold: product.low_stock_threshold ?? 5,
+        threshold_limit: product.threshold_limit ?? product.low_stock_threshold ?? 5,
         cost_price: product.cost_price ?? 0,
         supplier_name: product.supplier_name || 'Global Supplies Co.',
-        category: product.category || 'General'
+        category: product.category || 'General',
+        vendor_id: product.vendor_id ?? ''
       });
     } else {
-      setFormData({ name: '', sku: '', available_quantity: 10, low_stock_threshold: 5, cost_price: 49.99, supplier_name: 'Global Supplies Co.', category: 'General' });
+      setFormData({ name: '', sku: '', available_quantity: 10, low_stock_threshold: 5, threshold_limit: 5, cost_price: 49.99, supplier_name: 'Global Supplies Co.', category: 'General', vendor_id: '' });
     }
     setError('');
+    setTouched({});
   }, [product, isOpen]);
 
   if (!isOpen) return null;
 
+  const validateField = (name, value) => {
+    if (name === 'name' && !value.trim()) return 'Product name is required';
+    if (name === 'sku' && !value.trim()) return 'SKU is required';
+    if ((name === 'available_quantity' || name === 'low_stock_threshold' || name === 'threshold_limit') && (value === '' || value < 0)) return 'Must be 0 or greater';
+    if (name === 'cost_price' && (value === '' || value < 0.01)) return 'Must be at least 0.01';
+    return '';
+  };
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    setTouched(prev => ({ ...prev, [name]: true }));
+    const fieldError = validateField(name, value);
+    if (fieldError) {
+      setError(fieldError);
+    } else if (error === validateField(name, formData[name])) {
+      setError('');
+    }
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+    if (touched[name]) {
+      const fieldError = validateField(name, value);
+      if (fieldError) {
+        setError(fieldError);
+      } else if (error === validateField(name, formData[name])) {
+        setError('');
+      }
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim()) return setError('Product name is required');
-    if (!formData.sku.trim()) return setError('SKU is required');
+    const errors = [];
+    Object.keys(formData).forEach(key => {
+      const fieldError = validateField(key, formData[key]);
+      if (fieldError) errors.push(fieldError);
+    });
+    if (errors.length) return setError(errors[0]);
 
     setLoading(true);
     setError('');
@@ -44,8 +84,6 @@ export default function ProductModal({ isOpen, onClose, onSave, product = null }
     }
   };
 
-  const fieldStyle = { display: 'flex', flexDirection: 'column', gap: 4 };
-
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-container" onClick={e => e.stopPropagation()} style={{ maxWidth: 520 }}>
@@ -55,47 +93,70 @@ export default function ProductModal({ isOpen, onClose, onSave, product = null }
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="modal-body">
             {error && (
-              <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', fontSize: 12 }}>
-                {error}
+              <div className="modal-error" role="alert">
+                <AlertCircle size={14} className="modal-error-icon" />
+                <span>{error}</span>
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-              <div style={fieldStyle}>
-                <label className="form-label">Product Name *</label>
-                <input className="form-input" placeholder="e.g. Keyboard" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} required />
+            <div className="modal-grid modal-grid-2">
+              <div className="modal-field">
+                <label className="form-label" htmlFor="name">Product Name *</label>
+                <input id="name" className="form-input" placeholder="e.g. Keyboard" name="name" value={formData.name} onChange={handleChange} onBlur={handleBlur} required />
+                {touched.name && !formData.name.trim() && <span className="field-error">Product name is required</span>}
               </div>
-              <div style={fieldStyle}>
-                <label className="form-label">SKU Code *</label>
-                <input className="form-input" placeholder="KB-001" value={formData.sku} onChange={e => setFormData({ ...formData, sku: e.target.value })} required style={{ textTransform: 'uppercase', fontFamily: 'monospace' }} />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
-              <div style={fieldStyle}>
-                <label className="form-label">Quantity *</label>
-                <input type="number" min="0" className="form-input" value={formData.available_quantity} onChange={e => setFormData({ ...formData, available_quantity: e.target.value })} required />
-              </div>
-              <div style={fieldStyle}>
-                <label className="form-label">Low Stock Limit *</label>
-                <input type="number" min="0" className="form-input" value={formData.low_stock_threshold} onChange={e => setFormData({ ...formData, low_stock_threshold: e.target.value })} required />
-              </div>
-              <div style={fieldStyle}>
-                <label className="form-label">Cost Price (₹) *</label>
-                <input type="number" step="0.01" min="0.01" className="form-input" value={formData.cost_price} onChange={e => setFormData({ ...formData, cost_price: e.target.value })} required />
+              <div className="modal-field">
+                <label className="form-label" htmlFor="sku">SKU Code *</label>
+                <input id="sku" className="form-input sku-input" placeholder="KB-001" name="sku" value={formData.sku} onChange={handleChange} onBlur={handleBlur} required />
+                {touched.sku && !formData.sku.trim() && <span className="field-error">SKU is required</span>}
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-              <div style={fieldStyle}>
-                <label className="form-label">Supplier</label>
-                <input className="form-input" placeholder="Supplier name" value={formData.supplier_name} onChange={e => setFormData({ ...formData, supplier_name: e.target.value })} />
+            <div className="modal-grid modal-grid-3">
+              <div className="modal-field">
+                <label className="form-label" htmlFor="available_quantity">Quantity *</label>
+                <input id="available_quantity" type="number" min="0" className="form-input" name="available_quantity" value={formData.available_quantity} onChange={handleChange} onBlur={handleBlur} required />
+                {touched.available_quantity && (formData.available_quantity === '' || formData.available_quantity < 0) && <span className="field-error">Must be 0 or greater</span>}
               </div>
-              <div style={fieldStyle}>
-                <label className="form-label">Category</label>
-                <input className="form-input" placeholder="Electronics" value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value })} />
+              <div className="modal-field">
+                <label className="form-label" htmlFor="low_stock_threshold">Low Stock Limit *</label>
+                <input id="low_stock_threshold" type="number" min="0" className="form-input" name="low_stock_threshold" value={formData.low_stock_threshold} onChange={handleChange} onBlur={handleBlur} required />
+                {touched.low_stock_threshold && (formData.low_stock_threshold === '' || formData.low_stock_threshold < 0) && <span className="field-error">Must be 0 or greater</span>}
+              </div>
+              <div className="modal-field">
+                <label className="form-label" htmlFor="threshold_limit">Threshold Limit *</label>
+                <input id="threshold_limit" type="number" min="0" className="form-input" name="threshold_limit" value={formData.threshold_limit} onChange={handleChange} onBlur={handleBlur} required />
+                {touched.threshold_limit && (formData.threshold_limit === '' || formData.threshold_limit < 0) && <span className="field-error">Must be 0 or greater</span>}
+              </div>
+            </div>
+
+            <div className="modal-grid modal-grid-2">
+              <div className="modal-field">
+                <label className="form-label" htmlFor="cost_price">Cost Price (₹) *</label>
+                <input id="cost_price" type="number" step="0.01" min="0.01" className="form-input" name="cost_price" value={formData.cost_price} onChange={handleChange} onBlur={handleBlur} required />
+                {touched.cost_price && (formData.cost_price === '' || formData.cost_price < 0.01) && <span className="field-error">Must be at least 0.01</span>}
+              </div>
+              <div className="modal-field">
+                <label className="form-label" htmlFor="vendor_id">Vendor</label>
+                <select id="vendor_id" className="form-input" name="vendor_id" value={formData.vendor_id} onChange={handleChange}>
+                  <option value="">Select vendor</option>
+                  {vendors.map(v => (
+                    <option key={v.id} value={v.id}>{v.name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="modal-grid modal-grid-2">
+              <div className="modal-field">
+                <label className="form-label" htmlFor="supplier_name">Supplier</label>
+                <input id="supplier_name" className="form-input" placeholder="Supplier name" name="supplier_name" value={formData.supplier_name} onChange={handleChange} />
+              </div>
+              <div className="modal-field">
+                <label className="form-label" htmlFor="category">Category</label>
+                <input id="category" className="form-input" placeholder="Electronics" name="category" value={formData.category} onChange={handleChange} />
               </div>
             </div>
           </div>

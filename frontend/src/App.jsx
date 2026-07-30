@@ -1,19 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
+import MobileNav from './components/MobileNav';
 import MetricCards from './components/MetricCards';
-import NotificationToast from './components/NotificationToast';
 import InventoryPage from './pages/InventoryPage';
+import Dashboard from './pages/Dashboard';
+import VendorsPage from './pages/VendorsPage';
 import ReordersPage from './pages/ReordersPage';
-import NotificationsPage from './pages/NotificationsPage';
-import AuditLogsPage from './pages/AuditLogsPage';
+import AnalyticsPage from './pages/AnalyticsPage';
+import ErrorBoundary from './components/ErrorBoundary';
 import { SocketProvider } from './context/SocketContext';
-import { getProducts, getReorders } from './services/api';
+import { getProducts, getReorders, getAnalyticsOverview, getInventoryValue, getVendors } from './services/api';
 
 function DashboardContent() {
-  const [activeTab, setActiveTab] = useState('inventory');
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [products, setProducts] = useState([]);
   const [reorders, setReorders] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
+  const [inventoryValue, setInventoryValue] = useState(null);
+  const [vendors, setVendors] = useState([]);
 
   const fetchProductsData = async () => {
     try {
@@ -33,62 +38,88 @@ function DashboardContent() {
     }
   };
 
+  const fetchAnalyticsData = async () => {
+    try {
+      const [overviewRes, valueRes] = await Promise.all([
+        getAnalyticsOverview(),
+        getInventoryValue()
+      ]);
+      if (overviewRes.data.success) setAnalytics(overviewRes.data.data);
+      if (valueRes.data.success) setInventoryValue(valueRes.data);
+    } catch (err) {
+      console.error('Failed to fetch analytics:', err);
+    }
+  };
+
+  const fetchVendorsData = async () => {
+    try {
+      const res = await getVendors();
+      if (res.data.success) setVendors(res.data.data);
+    } catch (err) {
+      console.error('Failed to fetch vendors:', err);
+    }
+  };
+
   useEffect(() => {
     fetchProductsData();
     fetchReordersData();
+    fetchAnalyticsData();
+    fetchVendorsData();
   }, []);
 
   const lowStockCount = products.filter(p => p.available_quantity < p.low_stock_threshold).length;
-  const pendingApprovalCount = reorders.filter(r => r.reorder_status === 'PENDING_APPROVAL').length;
 
   return (
     <div className="app-layout">
-      {/* Toast Notifications */}
-      <NotificationToast onNavigateToReorders={() => setActiveTab('reorders')} />
+      {/* Skip link for keyboard navigation */}
+      <a href="#main-content" className="skip-link">Skip to main content</a>
 
       {/* Fixed Left Sidebar */}
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        pendingApprovalCount={pendingApprovalCount}
         lowStockCount={lowStockCount}
+        onAddProduct={() => setActiveTab('add-product')}
       />
 
       {/* Main Area */}
-      <div className="main-content">
+      <div className="main-content" role="main" id="main-content">
         {/* Top Header */}
         <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
 
         {/* Page Content */}
         <div className="page-content">
-          {/* Dashboard view shows metrics + inventory */}
           {activeTab === 'dashboard' && (
-            <>
-              <MetricCards products={products} reorders={reorders} />
-              <InventoryPage products={products} fetchProducts={fetchProductsData} fetchReorders={fetchReordersData} />
-            </>
+            <Dashboard products={products} reorders={reorders} analytics={analytics} />
           )}
 
           {activeTab === 'inventory' && (
             <>
-              <MetricCards products={products} reorders={reorders} />
-              <InventoryPage products={products} fetchProducts={fetchProductsData} fetchReorders={fetchReordersData} />
+              <MetricCards products={products} reorders={reorders} analytics={analytics} />
+              <InventoryPage products={products} vendors={vendors} fetchProducts={fetchProductsData} fetchReorders={fetchReordersData} />
             </>
           )}
 
+          {activeTab === 'add-product' && (
+            <InventoryPage products={products} vendors={vendors} fetchProducts={fetchProductsData} fetchReorders={fetchReordersData} forceAddModal onProductSaved={() => setActiveTab('inventory')} onModalClose={() => setActiveTab('inventory')} />
+          )}
+
+          {activeTab === 'vendors' && (
+            <VendorsPage products={products} vendors={vendors} />
+          )}
+
           {activeTab === 'reorders' && (
-            <ReordersPage reorders={reorders} fetchReorders={fetchReordersData} />
+            <ReordersPage products={products} reorders={reorders} fetchProducts={fetchProductsData} fetchReorders={fetchReordersData} />
           )}
 
-          {activeTab === 'notifications' && (
-            <NotificationsPage onNavigateToReorders={() => setActiveTab('reorders')} />
-          )}
-
-          {activeTab === 'audit' && (
-            <AuditLogsPage />
+          {activeTab === 'analytics' && (
+            <AnalyticsPage analytics={analytics} inventoryValue={inventoryValue} />
           )}
         </div>
       </div>
+
+      {/* Mobile Navigation */}
+      <MobileNav activeTab={activeTab} setActiveTab={setActiveTab} />
     </div>
   );
 }
@@ -96,7 +127,9 @@ function DashboardContent() {
 export default function App() {
   return (
     <SocketProvider>
-      <DashboardContent />
+      <ErrorBoundary>
+        <DashboardContent />
+      </ErrorBoundary>
     </SocketProvider>
   );
 }
