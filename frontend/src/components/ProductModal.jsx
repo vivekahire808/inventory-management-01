@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Loader2, AlertCircle } from 'lucide-react';
+import { getVendors } from '../services/api';
 
 export default function ProductModal({ isOpen, onClose, onSave, product = null, vendors = [] }) {
   const [formData, setFormData] = useState({
@@ -9,6 +10,20 @@ export default function ProductModal({ isOpen, onClose, onSave, product = null, 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [touched, setTouched] = useState({});
+  const [localVendors, setLocalVendors] = useState([]);
+  const [vendorsLoading, setVendorsLoading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && vendors.length === 0) {
+      setVendorsLoading(true);
+      getVendors().then(res => {
+        if (res.data.success) setLocalVendors(res.data.data);
+        setVendorsLoading(false);
+      }).catch(() => setVendorsLoading(false));
+    }
+  }, [isOpen, vendors.length]);
+
+  const displayVendors = vendors.length > 0 ? vendors : localVendors;
 
   useEffect(() => {
     if (product) {
@@ -140,9 +155,9 @@ export default function ProductModal({ isOpen, onClose, onSave, product = null, 
               </div>
               <div className="modal-field">
                 <label className="form-label" htmlFor="vendor_id">Vendor</label>
-                <select id="vendor_id" className="form-input" name="vendor_id" value={formData.vendor_id} onChange={handleChange}>
-                  <option value="">Select vendor</option>
-                  {vendors.map(v => (
+                <select id="vendor_id" className="form-input" name="vendor_id" value={formData.vendor_id} onChange={handleChange} disabled={vendorsLoading}>
+                  <option value="">{vendorsLoading ? 'Loading vendors...' : 'Select vendor'}</option>
+                  {displayVendors.map(v => (
                     <option key={v.id} value={v.id}>{v.name}</option>
                   ))}
                 </select>
