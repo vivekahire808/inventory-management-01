@@ -23,8 +23,11 @@ export default function MobileNav({ activeTab, setActiveTab }) {
                 aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
               >
-                <Icon aria-hidden="true" />
-                <span>{item.label}</span>
+                <span className="mobile-nav-icon">
+                  <Icon size={22} strokeWidth={2} aria-hidden="true" />
+                </span>
+                <span className="mobile-nav-label">{item.label}</span>
+                {isActive && <span className="mobile-nav-indicator" />}
               </button>
             </li>
           );
