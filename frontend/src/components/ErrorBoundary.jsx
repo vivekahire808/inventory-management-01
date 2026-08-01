@@ -30,9 +30,12 @@ export default class ErrorBoundary extends React.Component {
           color: 'var(--text-primary)'
         }}>
           <h1 style={{ fontSize: '20px', fontWeight: 700 }}>Something went wrong</h1>
-          <p style={{ color: 'var(--text-muted)', maxWidth: '400px', lineHeight: 1.6 }}>
-            The application encountered an unexpected error. Please refresh the page to continue.
-          </p>
+          <pre style={{ color: '#f87171', background: '#1e293b', padding: '16px', borderRadius: '8px', maxWidth: '600px', overflow: 'auto', fontSize: '12px', textAlign: 'left' }}>
+            {this.state.error?.toString()}
+          </pre>
+          <pre style={{ color: '#fbbf24', background: '#1e293b', padding: '16px', borderRadius: '8px', maxWidth: '600px', overflow: 'auto', fontSize: '11px', textAlign: 'left', maxHeight: '200px' }}>
+            {this.state.error?.stack}
+          </pre>
           <button
             onClick={() => window.location.reload()}
             className="btn btn-primary btn-md"

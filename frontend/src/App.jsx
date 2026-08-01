@@ -9,6 +9,8 @@ import VendorsPage from './pages/VendorsPage';
 import ReordersPage from './pages/ReordersPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import ErrorBoundary from './components/ErrorBoundary';
+import ToastProvider, { useToast } from './components/Toast';
+import ThemeProvider from './context/ThemeContext';
 import { SocketProvider } from './context/SocketContext';
 import { getProducts, getReorders, getAnalyticsOverview, getInventoryValue, getVendors } from './services/api';
 
@@ -19,6 +21,7 @@ function DashboardContent() {
   const [analytics, setAnalytics] = useState(null);
   const [inventoryValue, setInventoryValue] = useState(null);
   const [vendors, setVendors] = useState([]);
+  const { success, error: showError } = useToast();
 
   const fetchProductsData = async () => {
     try {
@@ -26,6 +29,7 @@ function DashboardContent() {
       if (res.data.success) setProducts(res.data.data);
     } catch (err) {
       console.error('Failed to fetch products:', err);
+      showError('Failed to fetch products', 3000);
     }
   };
 
@@ -35,6 +39,7 @@ function DashboardContent() {
       if (res.data.success) setReorders(res.data.data);
     } catch (err) {
       console.error('Failed to fetch reorders:', err);
+      showError('Failed to fetch reorders', 3000);
     }
   };
 
@@ -48,6 +53,7 @@ function DashboardContent() {
       if (valueRes.data.success) setInventoryValue(valueRes.data);
     } catch (err) {
       console.error('Failed to fetch analytics:', err);
+      showError('Failed to fetch analytics', 3000);
     }
   };
 
@@ -57,6 +63,7 @@ function DashboardContent() {
       if (res.data.success) setVendors(res.data.data);
     } catch (err) {
       console.error('Failed to fetch vendors:', err);
+      showError('Failed to fetch vendors', 3000);
     }
   };
 
@@ -68,6 +75,9 @@ function DashboardContent() {
   }, []);
 
   const lowStockCount = products.filter(p => p.available_quantity < p.low_stock_threshold).length;
+
+  // Calculate unread notifications count
+  const unreadCount = reorders.filter(r => r.reorder_status === 'PENDING').length + lowStockCount;
 
   return (
     <div className="app-layout">
@@ -119,17 +129,26 @@ function DashboardContent() {
       </div>
 
       {/* Mobile Navigation */}
-      <MobileNav activeTab={activeTab} setActiveTab={setActiveTab} />
+      <MobileNav 
+        activeTab={activeTab} 
+        setActiveTab={setActiveTab} 
+        unreadCount={unreadCount}
+      />
     </div>
   );
 }
 
 export default function App() {
   return (
-    <SocketProvider>
-      <ErrorBoundary>
-        <DashboardContent />
-      </ErrorBoundary>
-    </SocketProvider>
+    <ThemeProvider>
+      <SocketProvider>
+        <ErrorBoundary>
+          <ToastProvider>
+            <DashboardContent />
+          </ToastProvider>
+        </ErrorBoundary>
+      </SocketProvider>
+    </ThemeProvider>
   );
 }
+
