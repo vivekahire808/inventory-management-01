@@ -7,9 +7,11 @@ import ProductVendorModal from '../components/ProductVendorModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PremiumButton from '../components/PremiumButton';
 import PremiumSkeleton from '../components/PremiumSkeleton';
+import { useToast } from '../components/Toast';
 import { getVendors, createVendor, updateVendor, deleteVendor, addProductToVendor, removeProductFromVendor, getVendorProducts } from '../services/api';
 
 export default function VendorsPage({ products = [] }) {
+  const { success, error: showError } = useToast();
   const [vendors, setVendors] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -53,7 +55,6 @@ export default function VendorsPage({ products = [] }) {
     fetchVendors();
   }, [page]);
 
-  // GSAP animations on vendor load
   useEffect(() => {
     if (!loading && vendors.length > 0) {
       gsap.from('[data-vendor-card]', {
@@ -78,16 +79,19 @@ export default function VendorsPage({ products = [] }) {
       await createVendor(formData);
     }
     await fetchVendors();
+    success(editingVendor ? 'Vendor updated successfully' : 'Vendor created successfully');
   };
 
   const handleDeleteVendor = async () => {
     if (!deleteConfirm) return;
+    const deletedName = deleteConfirm.name;
     try {
       await deleteVendor(deleteConfirm.id);
       await fetchVendors();
       setDeleteConfirm(null);
+      success(`Deleted vendor "${deletedName}"`);
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete vendor');
+      showError(err.response?.data?.error || 'Failed to delete vendor');
     }
   };
 

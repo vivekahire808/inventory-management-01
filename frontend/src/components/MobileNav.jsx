@@ -47,6 +47,7 @@ export default function MobileNav({ activeTab, setActiveTab, unreadCount = 0 }) 
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
                       transition={{ type: 'spring', stiffness: 500, damping: 15 }}
+                      aria-label={`${item.badge} unread`}
                     >
                       {item.badge > 9 ? '9+' : item.badge}
                     </motion.span>

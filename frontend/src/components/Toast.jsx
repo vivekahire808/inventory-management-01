@@ -6,6 +6,24 @@ const ToastContext = React.createContext();
 
 export const useToast = () => React.useContext(ToastContext);
 
+export function useUndoToast(onUndo, message = 'Action undone') {
+  const { success, error } = useToast();
+  
+  const showUndoToast = (undoMessage, timeout = 5000) => {
+    const toastId = Date.now();
+    
+    const timer = setTimeout(() => {
+      onUndo();
+    }, timeout);
+    
+    success(`${undoMessage}. Undo available for ${timeout/1000}s`, timeout);
+    
+    return () => clearTimeout(timer);
+  };
+  
+  return { showUndoToast };
+}
+
 export default function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
@@ -28,8 +46,11 @@ export default function ToastProvider({ children }) {
     <ToastContext.Provider value={{ success, error, warning, info }}>
       {children}
       
+      {/* Screen reader live region */}
+      <div id="toast-announcer" role="status" aria-live="polite" aria-atomic="true" />
+      
       {/* Toast Container */}
-      <div className="fixed top-4 right-4 z-50 space-y-3" style={{ maxWidth: '400px' }}>
+      <div className="fixed top-4 right-4 z-50 space-y-3" style={{ maxWidth: '400px' }} aria-label="Notifications">
         <AnimatePresence mode="popLayout">
           {toasts.map((toast) => (
             <Toast key={toast.id} {...toast} onClose={removeToast} />
@@ -59,6 +80,13 @@ function Toast({ id, message, type, duration, onClose }) {
 
     return () => clearInterval(interval);
   }, [id, duration, onClose]);
+
+  useEffect(() => {
+    const announcer = document.getElementById('toast-announcer');
+    if (announcer) {
+      announcer.textContent = `${type}: ${message}`;
+    }
+  }, [message, type]);
 
   const config = {
     success: {
@@ -97,13 +125,15 @@ function Toast({ id, message, type, duration, onClose }) {
       exit={{ opacity: 0, x: 400, transition: { duration: 0.2 } }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       className={`relative overflow-hidden rounded-xl bg-gradient-to-r ${c.bg} p-4 shadow-2xl border ${c.border} backdrop-blur-sm`}
+      role="alert"
     >
       <div className="flex items-start gap-3">
-        <Icon size={24} className={`${c.iconColor} flex-shrink-0 mt-0.5`} />
+        <Icon size={24} className={`${c.iconColor} flex-shrink-0 mt-0.5`} aria-hidden="true" />
         <p className="text-white font-medium flex-1 leading-relaxed">{message}</p>
         <button
           onClick={() => onClose(id)}
           className="flex-shrink-0 p-1 hover:bg-white/20 rounded-lg transition-colors"
+          aria-label="Dismiss notification"
         >
           <X size={18} className="text-white" />
         </button>

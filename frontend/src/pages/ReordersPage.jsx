@@ -5,9 +5,11 @@ import { RefreshCw, Eye, Loader2, Plus, Truck, X, TrendingUp, AlertTriangle } fr
 import ReorderDetailModal from '../components/ReorderDetailModal';
 import PremiumButton from '../components/PremiumButton';
 import PremiumSkeleton from '../components/PremiumSkeleton';
+import { useToast } from '../components/Toast';
 import { reorderProduct } from '../services/api';
 
 export default function ReordersPage({ products = [], reorders = [], fetchProducts, fetchReorders }) {
+  const { success, error: showError } = useToast();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedReorderDetail, setSelectedReorderDetail] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -86,6 +88,7 @@ export default function ReordersPage({ products = [], reorders = [], fetchProduc
       await reorderProduct(productId, Number(quantity));
       await Promise.all([fetchProducts(), fetchReorders()]);
       setIsCreateOpen(false);
+      success('Reorder created successfully');
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to create reorder.');
     } finally {

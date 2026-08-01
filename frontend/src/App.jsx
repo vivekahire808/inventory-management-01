@@ -84,6 +84,9 @@ function DashboardContent() {
       {/* Skip link for keyboard navigation */}
       <a href="#main-content" className="skip-link">Skip to main content</a>
 
+      {/* Screen reader live region for toasts */}
+      <div id="toast-announcer" role="status" aria-live="polite" aria-atomic="true" className="sr-only" />
+
       {/* Fixed Left Sidebar */}
       <Sidebar
         activeTab={activeTab}
@@ -138,7 +141,11 @@ function DashboardContent() {
   );
 }
 
-export default function App() {
+export default function App({ onMount }) {
+  useEffect(() => {
+    onMount?.();
+  }, [onMount]);
+
   return (
     <ThemeProvider>
       <SocketProvider>

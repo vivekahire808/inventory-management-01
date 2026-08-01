@@ -6,9 +6,11 @@ import StockUpdateModal from '../components/StockUpdateModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PremiumButton from '../components/PremiumButton';
 import PremiumSkeleton from '../components/PremiumSkeleton';
+import { useToast } from '../components/Toast';
 import { createProduct, updateProduct, deleteProduct, updateStock } from '../services/api';
 
 export default function InventoryPage({ products = [], vendors = [], fetchProducts, fetchReorders, forceAddModal = false, onProductSaved, onModalClose }) {
+  const { success, error: showError } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -58,22 +60,26 @@ export default function InventoryPage({ products = [], vendors = [], fetchProduc
     }
     await Promise.all([fetchProducts(), fetchReorders()]);
     if (onProductSaved) onProductSaved();
+    success('Product saved successfully');
   };
 
   const handleDeleteProduct = async () => {
     if (!deleteConfirm) return;
+    const deletedName = deleteConfirm.name;
     try {
       await deleteProduct(deleteConfirm.id);
       await Promise.all([fetchProducts(), fetchReorders()]);
       setDeleteConfirm(null);
+      success(`Deleted "${deletedName}"`);
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete product');
+      showError(err.response?.data?.error || 'Failed to delete product');
     }
   };
 
   const handleStockUpdateSave = async (id, payload) => {
     await updateStock(id, payload);
     await Promise.all([fetchProducts(), fetchReorders()]);
+    success('Stock updated successfully');
   };
 
   const containerVariants = {

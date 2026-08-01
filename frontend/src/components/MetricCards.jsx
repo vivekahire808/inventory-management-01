@@ -17,28 +17,37 @@ export default function MetricCards({ products = [], reorders = [], vendors = []
   const healthyInventory = products.filter(p => (p.available_quantity || 0) >= (p.low_stock_threshold || p.threshold_limit || 10)).length;
 
   const metrics = [
-    { label: 'Total Products', value: totalProducts.toLocaleString(), icon: Package, color: '#3B82F6', trend: 'neutral' },
-    { label: 'Total Stock', value: totalStock.toLocaleString(), icon: Boxes, color: '#059669', trend: 'up' },
-    { label: 'Low Stock Items', value: lowStockProducts.toLocaleString(), icon: AlertTriangle, color: '#D97706', trend: lowStockProducts > 0 ? 'down' : 'up' },
-    { label: 'Pending Reorders', value: pendingApprovals.toLocaleString(), icon: ShoppingCart, color: '#D97706', trend: pendingApprovals > 0 ? 'down' : 'up' },
-    { label: 'Total Inventory Value', value: `$${inventoryValue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`, icon: DollarSign, color: '#059669', trend: 'neutral' },
-    { label: 'Total Vendors', value: totalVendors.toLocaleString(), icon: Building, color: '#3B82F6', trend: 'up' },
-    { label: 'Orders This Month', value: ordersThisMonth.toLocaleString(), icon: Truck, color: '#8B5CF6', trend: 'up' },
-    { label: 'Healthy Inventory', value: healthyInventory.toLocaleString(), icon: CheckCircle, color: '#059669', trend: 'up' }
+    { label: 'Total Products', value: totalProducts.toLocaleString(), icon: Package, color: '#3B82F6', trend: 'neutral', ariaLabel: `Total products: ${totalProducts}` },
+    { label: 'Total Stock', value: totalStock.toLocaleString(), icon: Boxes, color: '#059669', trend: 'up', ariaLabel: `Total stock units: ${totalStock}` },
+    { label: 'Low Stock Items', value: lowStockProducts.toLocaleString(), icon: AlertTriangle, color: '#D97706', trend: lowStockProducts > 0 ? 'down' : 'up', ariaLabel: `Low stock items: ${lowStockProducts}` },
+    { label: 'Pending Reorders', value: pendingApprovals.toLocaleString(), icon: ShoppingCart, color: '#D97706', trend: pendingApprovals > 0 ? 'down' : 'up', ariaLabel: `Pending reorders: ${pendingApprovals}` },
+    { label: 'Total Inventory Value', value: `$${inventoryValue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`, icon: DollarSign, color: '#059669', trend: 'neutral', ariaLabel: `Total inventory value: $${inventoryValue.toLocaleString()}` },
+    { label: 'Total Vendors', value: totalVendors.toLocaleString(), icon: Building, color: '#3B82F6', trend: 'up', ariaLabel: `Total vendors: ${totalVendors}` },
+    { label: 'Orders This Month', value: ordersThisMonth.toLocaleString(), icon: Truck, color: '#8B5CF6', trend: 'up', ariaLabel: `Orders this month: ${ordersThisMonth}` },
+    { label: 'Healthy Inventory', value: healthyInventory.toLocaleString(), icon: CheckCircle, color: '#059669', trend: 'up', ariaLabel: `Healthy inventory items: ${healthyInventory}` }
   ];
 
   return (
-    <div className="metrics-grid">
-      {metrics.map((m, i) => (
-        <div key={i} className="metric-card metric-card--colored" style={{ '--metric-color': m.color }}>
-          <div className="metric-icon-row">
-            <span className="metric-icon" style={{ color: m.color }}><m.icon size={20} /></span>
-            <span className="metric-label">{m.label}</span>
+    <div className="metrics-grid" role="region" aria-label="Inventory metrics">
+      {metrics.map((m, i) => {
+        const Icon = m.icon;
+        return (
+          <div 
+            key={i} 
+            className="metric-card metric-card--colored" 
+            style={{ '--metric-color': m.color }}
+            aria-label={m.ariaLabel}
+            role="article"
+          >
+            <div className="metric-icon-row">
+              <span className="metric-icon" style={{ color: m.color }}><Icon size={20} aria-hidden="true" /></span>
+              <span className="metric-label">{m.label}</span>
+            </div>
+            <span className="metric-value" style={{ color: m.color }}>{m.value}</span>
+            <span className="metric-sub">{m.trend === 'up' ? '↑ Good' : m.trend === 'down' ? '↓ Alert' : '→ Stable'}</span>
           </div>
-          <span className="metric-value" style={{ color: m.color }}>{m.value}</span>
-          <span className="metric-sub">{m.trend === 'up' ? '↑ Good' : m.trend === 'down' ? '↓ Alert' : '→ Stable'}</span>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
